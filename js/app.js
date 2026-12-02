@@ -22,10 +22,16 @@ function refreshProUI() {
   const pro = isPro();
   $('proBadge').textContent = pro ? 'Pro' : 'Free';
   $('proBadge').className = 'pro-badge ' + (pro ? 'pro' : 'free');
-  ['structureProChip', 'batchProChip', 'searchProChip'].forEach((id) => {
+  ['structureProChip', 'batchProChip'].forEach((id) => {
     const el = $(id);
     if (el) { el.textContent = pro ? 'Active' : 'Pro'; el.className = 'pro-chip' + (pro ? ' on' : ''); }
   });
+  // N3 fix: the Search panel shows a Pro chip only once Pro is active; free users
+  // see a plain "Keyword search is free" hint so the free feature is not mistaken for a paywall.
+  const searchChip = $('searchProChip');
+  const searchHint = $('searchFreeHint');
+  if (searchChip) { searchChip.hidden = !pro; searchChip.textContent = 'Active'; searchChip.className = 'pro-chip' + (pro ? ' on' : ''); }
+  if (searchHint) searchHint.hidden = pro;
   $('structureSave').disabled = true;
 }
 function requirePro() {
@@ -36,6 +42,63 @@ function requirePro() {
 
 function showProModal() { $('proModal').hidden = false; }
 function hideProModal() { $('proModal').hidden = true; }
+
+// ---------- Soft delete / undo (B3 fix) ----------
+// Deleted notes are buffered in localStorage so a mis-click can be undone. Buffer rules:
+// at most UNDO_BUFFER_MAX entries, entries expire after UNDO_WINDOW_MS, and deleting
+// another note while one is pending clears the buffer (one toast, one undo).
+const DELETED_BUFFER_KEY = 'mw_deleted_buffer';
+const UNDO_WINDOW_MS = 2 * 60 * 1000;
+const UNDO_BUFFER_MAX = 20;
+
+function readDeletedBuffer() {
+  try {
+    const raw = localStorage.getItem(DELETED_BUFFER_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    const now = Date.now();
+    return arr.filter((e) => e && e.deletedAt && now - e.deletedAt < UNDO_WINDOW_MS);
+  } catch (e) { return []; }
+}
+function writeDeletedBuffer(entries) {
+  try { localStorage.setItem(DELETED_BUFFER_KEY, JSON.stringify(entries.slice(-UNDO_BUFFER_MAX))); }
+  catch (e) { /* storage unavailable — undo silently disabled */ }
+}
+
+function hideToast() {
+  if (window.__undoTimer) { clearTimeout(window.__undoTimer); window.__undoTimer = null; }
+  const t = document.querySelector('.toast');
+  if (t) t.remove();
+}
+function showToast(msg) {
+  hideToast();
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.setAttribute('role', 'status');
+  const label = document.createElement('span');
+  label.className = 'toast-msg';
+  label.textContent = msg;
+  const btn = document.createElement('button');
+  btn.className = 'toast-undo';
+  btn.type = 'button';
+  btn.textContent = 'Undo';
+  btn.addEventListener('click', undoDelete);
+  toast.appendChild(label);
+  toast.appendChild(btn);
+  document.body.appendChild(toast);
+  window.__undoTimer = setTimeout(hideToast, UNDO_WINDOW_MS);
+}
+async function undoDelete() {
+  const entries = readDeletedBuffer();
+  const last = entries.length ? entries[entries.length - 1] : null;
+  if (!last) { hideToast(); return; }
+  const { deletedAt, ...note } = last;
+  await db.putNote(note);
+  writeDeletedBuffer(entries.slice(0, entries.length - 1));
+  hideToast();
+  await renderNotes();
+}
 
 // ---------- Notes rendering ----------
 async function renderNotes() {
@@ -64,8 +127,25 @@ async function openNote(id) {
   const n = await db.getNote(id);
   if (!n) return;
   const text = n.content || n.summary || '';
-  const ok = confirm('Note: ' + (n.title || '(untitled)') + '\n\n' + text.slice(0, 2000) + '\n\nDelete this note?');
-  if (ok) { await db.deleteNote(id); await renderNotes(); }
+  // B3 fix: the warning is explicit about permanence, and the deletion is
+  // recoverable through the Undo toast instead of being irreversible.
+  const ok = confirm('This action cannot be undone.\n\nNote: ' + (n.title || '(untitled)') + '\n\n' + text.slice(0, 2000) + '\n\nDelete this note?');
+  if (!ok) return;
+  const saved = {
+    id: n.id,
+    title: n.title,
+    content: n.content,
+    category: n.category,
+    tags: n.tags || [],
+    summary: n.summary,
+    source: n.source,
+    date: n.date,
+    deletedAt: Date.now()
+  };
+  await db.deleteNote(id);
+  await renderNotes();
+  writeDeletedBuffer([saved]);
+  showToast('Note deleted.');
 }
 
 // ---------- Structure (F1 + F5) ----------
@@ -194,6 +274,14 @@ async function renderHealth() {
   const notes = await db.getAllNotes();
   const h = computeHealth(notes);
   const el = $('healthScore');
+  // N2 fix: an empty library has no score, so show "N/A" plus guidance.
+  if (h.score === null) {
+    el.innerHTML = `
+      <div class="health-score">N/A</div>
+      <div class="health-sub">Your library is empty. Start adding notes to see your health score.</div>`;
+    $('healthIssues').innerHTML = '<p class="muted">Add notes in the Structure tab, then refresh this dashboard to see your organization score and the issues to fix.</p>';
+    return;
+  }
   el.innerHTML = `
     <div class="health-score ${h.grade}">${h.score}</div>
     <div class="health-sub">Organization score · ${h.total} note(s)${h.grade === 'good' ? ' · Healthy' : h.grade === 'mid' ? ' · Needs work' : ' · In poor shape'}</div>`;
@@ -219,12 +307,36 @@ function saveSettings() {
   localStorage.setItem('nc_base_url', $('aiBaseUrl').value.trim());
 }
 
-async function onActivate() {
-  const key = prompt('Enter your MindWeave Pro license key:');
-  if (!key) return;
-  const res = await verifyLicense(key);
-  alert(res.valid ? 'Pro activated.' : 'Activation failed: ' + res.error);
-  refreshProUI();
+// N1 fix: activation uses the in-app modal instead of prompt()/alert(), with a
+// visible "Verifying..." state while the license worker is contacted.
+function showActivateModal() {
+  $('activateKey').value = '';
+  setStatus($('activateStatus'), '', '');
+  $('activateModal').hidden = false;
+  $('activateKey').focus();
+}
+function hideActivateModal() { $('activateModal').hidden = true; }
+
+async function onActivateSubmit() {
+  const key = $('activateKey').value.trim();
+  if (!key) { setStatus($('activateStatus'), 'Enter a license key.', 'warn'); return; }
+  const btn = $('activateSubmit');
+  btn.disabled = true;
+  setStatus($('activateStatus'), 'Verifying...', '');
+  try {
+    const res = await verifyLicense(key);
+    if (res.valid) {
+      setStatus($('activateStatus'), 'Pro activated.', 'ok');
+      refreshProUI();
+      setTimeout(() => hideActivateModal(), 900);
+    } else {
+      setStatus($('activateStatus'), 'Activation failed: ' + res.error, 'err');
+    }
+  } catch (e) {
+    setStatus($('activateStatus'), 'Activation failed: ' + (e.message || e), 'err');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ---------- Init ----------
@@ -240,8 +352,10 @@ function bind() {
       if (t.dataset.tab === 'settings') loadSettings();
     });
   });
+  // N4 fix: the plain "+ New Note" flow points users to the Structure tab for AI classification.
   $('newNoteBtn').addEventListener('click', async () => {
-    const title = prompt('Title:');
+    const title = prompt('Tip: use the Structure tab for AI classification.\n\nTitle:');
+    if (title === null) return;
     const content = prompt('Content:');
     if (title && content) { await db.addNote({ title, content, category: 'Other' }); await renderNotes(); }
   });
@@ -255,12 +369,15 @@ function bind() {
   $('aiProvider').addEventListener('change', saveSettings);
   $('aiApiKey').addEventListener('change', saveSettings);
   $('aiBaseUrl').addEventListener('change', saveSettings);
-  $('activateBtn').addEventListener('click', onActivate);
+  $('activateBtn').addEventListener('click', showActivateModal);
   $('buyBtn').addEventListener('click', () => openCheckout());
   $('proBtn').addEventListener('click', showProModal);
   $('modalClose').addEventListener('click', hideProModal);
   $('modalBuy').addEventListener('click', () => { hideProModal(); openCheckout(); });
-  $('modalActivate').addEventListener('click', async () => { hideProModal(); await onActivate(); });
+  $('modalActivate').addEventListener('click', () => { hideProModal(); showActivateModal(); });
+  $('activateSubmit').addEventListener('click', onActivateSubmit);
+  $('activateClose').addEventListener('click', hideActivateModal);
+  $('activateKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') onActivateSubmit(); });
 }
 
 async function init() {
