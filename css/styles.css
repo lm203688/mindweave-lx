@@ -185,3 +185,24 @@ label { display: block; margin: 12px 0 5px; color: var(--muted); font-size: 13px
 
 .empty { color: var(--muted); text-align: center; padding: 40px 0; }
 .small { font-size: 12px; color: var(--muted); }
+
+/* B3 fix: soft-delete toast with an Undo action. */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--card-2);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  z-index: 60;
+  font-size: 13px;
+}
+.toast-msg { color: var(--text); }
+.toast-undo { background: transparent; border: none; color: var(--accent-2); font-weight: 600; cursor: pointer; font-size: 13px; padding: 0; }
+.toast-undo:hover { text-decoration: underline; }
