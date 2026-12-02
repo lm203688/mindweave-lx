@@ -26,12 +26,12 @@
   </header>
 
   <nav class="tabs" aria-label="Main navigation">
-    <button class="tab active" data-tab="notes" type="button">Notes</button>
-    <button class="tab" data-tab="structure" type="button">Structure</button>
-    <button class="tab" data-tab="batch" type="button">Batch</button>
-    <button class="tab" data-tab="search" type="button">Search</button>
-    <button class="tab" data-tab="dashboard" type="button">Dashboard</button>
-    <button class="tab" data-tab="settings" type="button">Settings</button>
+    <button class="tab active" data-tab="notes" type="button" title="Your local notes">Notes</button>
+    <button class="tab" data-tab="structure" type="button" title="F1 + F5: AI structure">Structure</button>
+    <button class="tab" data-tab="batch" type="button" title="F2: batch organize">Batch</button>
+    <button class="tab" data-tab="search" type="button" title="F3: search">Search</button>
+    <button class="tab" data-tab="dashboard" type="button" title="F4: health dashboard">Dashboard</button>
+    <button class="tab" data-tab="settings" type="button" title="Settings">Settings</button>
   </nav>
 
   <main>
@@ -82,7 +82,9 @@
     <section id="tab-search" class="panel">
       <div class="panel-head">
         <h2>Search</h2>
-        <span class="pro-chip" id="searchProChip">Pro</span>
+        <!-- N3 fix: Free users see a plain hint instead of a Pro chip, so the free keyword search is not mistaken for a paywalled feature. -->
+        <span class="pro-chip" id="searchProChip" hidden>Active</span>
+        <span class="muted" id="searchFreeHint">Keyword search is free</span>
       </div>
       <div class="row">
         <input id="searchInput" class="grow" type="search" placeholder="Search your notes…">
@@ -147,6 +149,21 @@
         <button id="modalActivate" class="btn" type="button">Activate License</button>
         <button id="modalClose" class="btn ghost" type="button">Close</button>
       </div>
+    </div>
+  </div>
+
+  <!-- N1 fix: license activation uses this modal instead of prompt()/alert(). -->
+  <div id="activateModal" class="modal" hidden>
+    <div class="modal-card">
+      <h2>Activate Pro</h2>
+      <p class="muted">Paste the license key from the receipt email you got after purchase.</p>
+      <label for="activateKey">License key</label>
+      <input id="activateKey" type="text" placeholder="nc-…" autocomplete="off">
+      <div class="row">
+        <button id="activateSubmit" class="btn primary" type="button">Submit</button>
+        <button id="activateClose" class="btn ghost" type="button">Close</button>
+      </div>
+      <div id="activateStatus" class="status" aria-live="polite"></div>
     </div>
   </div>
 
