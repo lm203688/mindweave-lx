@@ -178,6 +178,7 @@ label { display: block; margin: 12px 0 5px; color: var(--muted); font-size: 13px
 .settings-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
 .settings-card h3 { margin-top: 0; }
 
+[hidden] { display: none !important; }
 .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 26px; max-width: 460px; width: 90%; }
 .modal-card h2 { margin-top: 0; }
