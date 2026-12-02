@@ -1,15 +1,14 @@
 /* MindWeave — Paddle license flow (client side).
    Buyout ($9 one-time) + /verify activation against the shared snapmark-license
    Worker. Zero credentials here; the Worker env PLAN_MINDWEAVE_LIFETIME_PRICE
-   and the Paddle priceId are set by the user (see worker_patch note in README). */
+   is configured on the Cloudflare account. */
 
-// Shared license service (same Worker as D1/D2/E1/E3/D5). The `nc` branch +
-// PLAN_MINDWEAVE_LIFETIME_PRICE env are added per worker_patch.
+// Shared license service (same Worker as D1/D2/E1/E3/D5), using the "mw" branch.
 const VERIFY_ENDPOINT = 'https://snapmark-license.463102527.workers.dev/verify';
-// PLACEHOLDER - replace with the real Paddle priceId before launch.
-const BUYOUT_LINK = 'https://snapmark-t3-checkout.pages.dev/pay?priceId=pri_placeholder_mindweave';
+// MindWeave Pro — $9 one-time buyout (Paddle product pro_01m8txtzbp4b2yeddqx3x6d6qf).
+const BUYOUT_LINK = 'https://snapmark-t3-checkout.pages.dev/pay?priceId=pri_01m8tysd2g83ey17zfynkd4hsj';
 
-const KEY = 'nc_pro_key';
+const KEY = 'mw_pro_key';
 
 export function isPro() { return Boolean(localStorage.getItem(KEY)); }
 export function setPro(key) { localStorage.setItem(KEY, key.trim()); }
