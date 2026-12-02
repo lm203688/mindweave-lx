@@ -8,9 +8,9 @@ const DEFAULTS = {
 
 function getSettings() {
   return {
-    provider: localStorage.getItem('nc_provider') || 'openai',
-    apiKey: localStorage.getItem('nc_api_key') || '',
-    baseUrl: localStorage.getItem('nc_base_url') || ''
+    provider: localStorage.getItem('mw_provider') || 'openai',
+    apiKey: localStorage.getItem('mw_api_key') || '',
+    baseUrl: localStorage.getItem('mw_base_url') || ''
   };
 }
 
