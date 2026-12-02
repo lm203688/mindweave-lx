@@ -15,7 +15,9 @@ function isDup(a, b) {
 
 export function computeHealth(notes) {
   if (!notes || notes.length === 0) {
-    return { score: 100, grade: 'good', total: 0, issues: [] };
+    // N2 fix: an empty library has no score, so the UI shows "N/A" plus guidance
+    // instead of a misleading 100.
+    return { score: null, grade: 'empty', total: 0, issues: [] };
   }
 
   const noCategory = notes.filter((n) => !n.category || n.category === '' || n.category === 'Other' && !(n.tags || []).length);
