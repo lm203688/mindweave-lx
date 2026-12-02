@@ -140,6 +140,8 @@ async function openNote(id) {
     summary: n.summary,
     source: n.source,
     date: n.date,
+    createdAt: n.createdAt,
+    updatedAt: n.updatedAt,
     deletedAt: Date.now()
   };
   await db.deleteNote(id);
