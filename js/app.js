@@ -304,9 +304,9 @@ function loadSettings() {
   $('aiBaseUrl').value = s.baseUrl || '';
 }
 function saveSettings() {
-  localStorage.setItem('nc_provider', $('aiProvider').value);
-  localStorage.setItem('nc_api_key', $('aiApiKey').value.trim());
-  localStorage.setItem('nc_base_url', $('aiBaseUrl').value.trim());
+  localStorage.setItem('mw_provider', $('aiProvider').value);
+  localStorage.setItem('mw_api_key', $('aiApiKey').value.trim());
+  localStorage.setItem('mw_base_url', $('aiBaseUrl').value.trim());
 }
 
 // N1 fix: activation uses the in-app modal instead of prompt()/alert(), with a
