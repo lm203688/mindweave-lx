@@ -9,7 +9,7 @@ const VERIFY_ENDPOINT = 'https://snapmark-license.463102527.workers.dev/verify';
 // Paddle product MindWeave Pro (pro_01m8txtzbp4b2yeddqx3x6d6qf) — $9 one-time buyout.
 const BUYOUT_LINK = 'https://snapmark-t3-checkout.pages.dev/pay?priceId=pri_01m8tysd2g83ey17zfynkd4hsj';
 
-const KEY = 'nc_pro_key';
+const KEY = 'mw_pro_key';
 
 export function isPro() { return Boolean(localStorage.getItem(KEY)); }
 export function setPro(key) { localStorage.setItem(KEY, key.trim()); }
