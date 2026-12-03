@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Turn messy notes into an organized knowledge base. Paste, auto-classify, search semantically, and keep your library healthy — with your own AI key, nothing uploaded to us.">
+  <title>MindWeave — AI Note Organizer</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icons/icon-44.png" alt="MindWeave logo" class="brand-logo">
+      <div>
+        <h1>MindWeave</h1>
+        <span class="tagline">AI Note Organizer</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="proBadge" class="pro-badge pro" title="Your plan">Pro</span>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Main navigation">
+    <button class="tab active" data-tab="notes" type="button" title="Your local notes">Notes</button>
+    <button class="tab" data-tab="structure" type="button" title="F1 + F5: AI structure">Structure</button>
+    <button class="tab" data-tab="batch" type="button" title="F2: batch organize">Batch</button>
+    <button class="tab" data-tab="search" type="button" title="F3: search">Search</button>
+    <button class="tab" data-tab="dashboard" type="button" title="F4: health dashboard">Dashboard</button>
+    <button class="tab" data-tab="settings" type="button" title="Settings">Settings</button>
+  </nav>
+
+  <main>
+    <!-- Notes -->
+    <section id="tab-notes" class="panel active">
+      <div class="panel-head">
+        <h2>Your Notes</h2>
+        <button id="newNoteBtn" class="btn" type="button">+ New Note</button>
+      </div>
+      <p class="muted">Your notes are stored locally in this browser. Nothing is uploaded to us.</p>
+      <div id="notesList" class="notes-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- Structure (F1 + F5) -->
+    <section id="tab-structure" class="panel">
+      <div class="panel-head">
+        <h2>Structure a Note</h2>
+        <span class="pro-chip" id="structureProChip">Pro</span>
+      </div>
+      <p class="muted">Paste any text or a full article. MindWeave extracts a title, category, tags, summary, source and date, then builds a structured card.</p>
+      <textarea id="structureInput" class="big-input" rows="10" placeholder="Paste meeting notes, research excerpts, an article, or any messy text here…"></textarea>
+      <div class="row">
+        <button id="structureBtn" class="btn primary" type="button">Structure It</button>
+        <button id="structureSave" class="btn" type="button" disabled>Save to Library</button>
+      </div>
+      <div id="structurePreview" class="preview" hidden></div>
+      <div id="structureStatus" class="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Batch (F2) -->
+    <section id="tab-batch" class="panel">
+      <div class="panel-head">
+        <h2>Batch Organize</h2>
+        <span class="pro-chip" id="batchProChip">Pro</span>
+      </div>
+      <p class="muted">Import many notes at once. MindWeave classifies each one, merges similar entries, flags duplicates, and returns a clean structured list.</p>
+      <textarea id="batchInput" class="big-input" rows="8" placeholder="One note per line, or paste multiple notes separated by blank lines…"></textarea>
+      <div class="row">
+        <button id="batchBtn" class="btn primary" type="button">Organize Batch</button>
+        <button id="batchSave" class="btn" type="button" disabled>Save All</button>
+      </div>
+      <div id="batchProgress" class="progress" hidden><div class="bar"></div><span class="progress-text"></span></div>
+      <div id="batchResults" class="preview" hidden></div>
+      <div id="batchStatus" class="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Search (F3) -->
+    <section id="tab-search" class="panel">
+      <div class="panel-head">
+        <h2>Search</h2>
+        <!-- N3 fix: Free users see a plain hint instead of a Pro chip, so the free keyword search is not mistaken for a paywalled feature. -->
+        <span class="pro-chip" id="searchProChip">Active</span>
+        <span class="muted" id="searchFreeHint" hidden>Keyword search is free</span>
+      </div>
+      <div class="row">
+        <input id="searchInput" class="grow" type="search" placeholder="Search your notes…">
+        <button id="searchBtn" class="btn primary" type="button">Search</button>
+      </div>
+      <p class="muted">Keyword search is free. Semantic search (Pro) finds related notes even when they do not contain your words.</p>
+      <div id="searchResults" class="preview" aria-live="polite"></div>
+      <div id="searchStatus" class="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Dashboard (F4) -->
+    <section id="tab-dashboard" class="panel">
+      <div class="panel-head">
+        <h2>Knowledge Base Health</h2>
+      </div>
+      <div id="healthScore" class="health-hero"></div>
+      <div id="healthIssues" class="preview"></div>
+      <button id="healthRefresh" class="btn" type="button">Refresh</button>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" class="panel">
+      <div class="panel-head">
+        <h2>Settings</h2>
+      </div>
+      <div class="settings-card">
+        <h3>AI Provider</h3>
+        <label for="aiProvider">Provider</label>
+        <select id="aiProvider">
+          <option value="openai">OpenAI</option>
+          <option value="claude">Claude (Anthropic)</option>
+          <option value="gemini">Google Gemini</option>
+        </select>
+        <label for="aiApiKey">Your API key</label>
+        <input id="aiApiKey" type="password" placeholder="sk-…" autocomplete="off">
+        <label for="aiBaseUrl">Base URL (optional)</label>
+        <input id="aiBaseUrl" type="url" placeholder="https://api.openai.com/v1">
+        <p class="muted">Your key is stored only in this browser and used exclusively for direct calls to your chosen provider. It is never transmitted to us.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
